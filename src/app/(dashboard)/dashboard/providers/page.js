@@ -27,6 +27,10 @@ import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import AddCompatibleModal from "./components/AddCompatibleModal";
 import { STATUS_FILTER_OPTIONS, matchesStatusFilter } from "./utils";
 
+// Built-in (registry-shipped, credential-only) providers get their own section
+// so they read as first-class features rather than free-tier experiments.
+const BUILTIN_PROVIDER_IDS = new Set(["mistralvibe", "minimaxapi"]);
+
 function getStatusDisplay(connected, error, errorCode) {
   const parts = [];
   if (connected > 0) {
@@ -326,9 +330,18 @@ export default function ProvidersPage() {
   // Free Tier cards may be oauth-only (e.g. kimchi) or dual-auth, so count via
   // dualAuthTypes per provider instead of a fixed "apikey" — otherwise oauth
   // connections are invisible here (mismatch with the detail page).
+  const builtinEntries = Object.entries(FREE_TIER_PROVIDERS).filter(
+    ([key, info]) =>
+      BUILTIN_PROVIDER_IDS.has(key) &&
+      !info.hidden &&
+      matchSearch(info.name) &&
+      (info.serviceKinds ?? ["llm"]).includes("llm") &&
+      matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
+  );
   const freeTierEntries = Object.entries(FREE_TIER_PROVIDERS)
     .filter(
       ([key, info]) =>
+        !BUILTIN_PROVIDER_IDS.has(key) &&
         !info.hidden &&
         matchSearch(info.name) &&
         (info.serviceKinds ?? ["llm"]).includes("llm") &&
@@ -377,6 +390,7 @@ export default function ProvidersPage() {
   }
 
   const hasAnyResult =
+    builtinEntries.length > 0 ||
     oauthEntries.length > 0 ||
     freeEntries.length > 0 ||
     freeTierEntries.length > 0 ||
@@ -504,6 +518,40 @@ export default function ProvidersPage() {
                 stats={getProviderStats(key, authTypes)}
                 authType="oauth"
                 onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+              />
+            );
+          })}
+        </div>
+      </div>
+      )}
+
+      {/* Built-in Providers */}
+      {builtinEntries.length > 0 && (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
+              Built-in Provider
+            </h2>
+            <Badge variant="primary" size="sm">
+              Built-in
+            </Badge>
+          </div>
+          <span className="text-xs text-text-muted">
+            Built-in provider ready to use
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          {builtinEntries.map(([key, info]) => {
+            const builtinAuthTypes = dualAuthTypes(info, key);
+            return (
+              <ApiKeyProviderCard
+                key={key}
+                providerId={key}
+                provider={info}
+                stats={getProviderStats(key, builtinAuthTypes)}
+                authType={Array.isArray(builtinAuthTypes) ? (builtinAuthTypes[0] ?? "apikey") : builtinAuthTypes}
+                onToggle={(active) => handleToggleProvider(key, builtinAuthTypes, active)}
               />
             );
           })}

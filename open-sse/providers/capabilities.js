@@ -438,6 +438,28 @@ PROVIDER_CAPABILITIES.cx = PROVIDER_CAPABILITIES.codex;
 PROVIDER_CAPABILITIES.dv = PROVIDER_CAPABILITIES["devin-cli"];
 PROVIDER_CAPABILITIES.devin = PROVIDER_CAPABILITIES["devin-cli"];
 
+// Mistral Vibe top-tier chat models (api.mistral.ai, official CLI identity).
+PROVIDER_CAPABILITIES["mistralvibe"] = {
+  "mistral-vibe-cli-latest": { vision: true, tools: true, reasoning: true, thinkingFormat: "openai", contextWindow: 262144 },
+  "zai-glm-5-3-flash-vibe": { vision: true, tools: true, reasoning: true, thinkingFormat: "openai", contextWindow: 262144, maxOutput: 32000 },
+  "mistral-medium-latest": { vision: true, tools: true, reasoning: true, thinkingFormat: "openai", contextWindow: 262144 },
+  "magistral-medium-latest": { vision: true, tools: true, reasoning: true, thinkingFormat: "openai", contextWindow: 131072 },
+  "mistral-code-latest": { vision: false, tools: true, reasoning: false, contextWindow: 262144 },
+  "codestral-latest": { vision: false, tools: true, reasoning: false, contextWindow: 262144 },
+  "mistral-vibe-cli-fast": { vision: true, tools: true, reasoning: false, contextWindow: 262144 },
+};
+PROVIDER_CAPABILITIES.mv = PROVIDER_CAPABILITIES.mistralvibe;
+PROVIDER_CAPABILITIES["mistral-vibe"] = PROVIDER_CAPABILITIES.mistralvibe;
+
+// Minimax Api (Mavis gateway, Anthropic-native). M3 can disable thinking;
+// M3.1-Flash always thinks.
+PROVIDER_CAPABILITIES["minimaxapi"] = {
+  "MiniMax-M3": { tools: true, vision: true, reasoning: true, thinkingFormat: "claude-adaptive", contextWindow: 512000, maxOutput: 128000 },
+  "MiniMax-M3.1-Flash": { tools: true, vision: true, reasoning: true, thinkingFormat: "claude-adaptive", thinkingCanDisable: false, contextWindow: 512000, maxOutput: 128000 },
+};
+PROVIDER_CAPABILITIES.mma = PROVIDER_CAPABILITIES.minimaxapi;
+PROVIDER_CAPABILITIES.mavis = PROVIDER_CAPABILITIES.minimaxapi;
+
 /**
  * Pattern fallback — glob (* = wildcard), matched case-insensitively and
  * anchored (^...$) so a pattern must match the full model id. ORDER MATTERS:

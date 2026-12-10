@@ -66,9 +66,20 @@ export async function GET() {
       const name = isCompatible
         ? (c.name || nodeNameMap[c.provider] || c.providerSpecificData?.nodeName || c.provider)
         : c.name;
+      // The Ory session cookie (mistralvibe quota sync) is a credential: never
+      // ship it to the browser. Tell the UI whether one is stored instead.
+      let providerSpecificData = c.providerSpecificData;
+      if (providerSpecificData && providerSpecificData.sessionCookie !== undefined) {
+        const { sessionCookie, ...restPsd } = providerSpecificData;
+        providerSpecificData = {
+          ...restPsd,
+          hasSessionCookie: typeof sessionCookie === "string" && sessionCookie.trim().length > 0,
+        };
+      }
       return {
         ...c,
         name,
+        providerSpecificData,
         apiKey: undefined,
         accessToken: undefined,
         refreshToken: undefined,

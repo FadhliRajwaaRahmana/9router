@@ -22,6 +22,8 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
     organization: "",
   });
   const [cloudflareData, setCloudflareData] = useState({ accountId: "" });
+  const [mistralSessionCookie, setMistralSessionCookie] = useState("");
+  const [clearMistralSessionCookie, setClearMistralSessionCookie] = useState(false);
   const [region, setRegion] = useState("");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState(null);
@@ -54,6 +56,8 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
         const savedRegion = connection.providerSpecificData?.region || providerCfg.defaultRegion || providerCfg.regions[0]?.id || "";
         setRegion(savedRegion);
       }
+      setMistralSessionCookie("");
+      setClearMistralSessionCookie(false);
       setTestResult(null);
       setValidationResult(null);
     }
@@ -62,6 +66,7 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
   const isOAuth = connection?.authType === "oauth";
   const isAzure = connection?.provider === "azure";
   const isCloudflareAi = connection?.provider === "cloudflare-ai";
+  const isMistralVibe = connection?.provider === "mistralvibe";
   const isCompatible = connection
     ? (isOpenAICompatibleProvider(connection.provider) || isAnthropicCompatibleProvider(connection.provider))
     : false;
@@ -171,7 +176,16 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
       if (providerRegions && region) {
         updates.providerSpecificData = buildRegionSpecificData();
       }
-      
+      // Mistral Vibe: blank input keeps the stored cookie; the checkbox or a
+      // typed value replaces/removes it explicitly.
+      if (isMistralVibe) {
+        if (clearMistralSessionCookie) {
+          updates.providerSpecificData = { ...(updates.providerSpecificData || {}), sessionCookie: null };
+        } else if (mistralSessionCookie.trim()) {
+          updates.providerSpecificData = { ...(updates.providerSpecificData || {}), sessionCookie: mistralSessionCookie.trim() };
+        }
+      }
+
       await onSave(updates);
     } finally {
       setSaving(false);
@@ -226,6 +240,29 @@ export default function EditConnectionModal({ isOpen, connection, proxyPools, on
               </Badge>
             )}
           </>
+        )}
+
+        {isMistralVibe && (
+          <div className="bg-sidebar/50 p-3 rounded-lg border border-accent/20 flex flex-col gap-2">
+            <Input
+              label="Session Cookie"
+              type="password"
+              value={mistralSessionCookie}
+              onChange={(e) => setMistralSessionCookie(e.target.value)}
+              placeholder={connection.providerSpecificData?.hasSessionCookie ? "Session cookie saved — type to replace" : "ory_session_...=...; csrftoken=...; ..."}
+              hint="From admin.mistral.ai (Cookie header). Unlocks live vibe_budget quota sync."
+            />
+            {connection.providerSpecificData?.hasSessionCookie ? (
+              <label className="flex items-center gap-2 text-xs text-text-muted">
+                <input
+                  type="checkbox"
+                  checked={clearMistralSessionCookie}
+                  onChange={(e) => setClearMistralSessionCookie(e.target.checked)}
+                />
+                Remove the saved session cookie
+              </label>
+            ) : null}
+          </div>
         )}
 
         {isAzure && (

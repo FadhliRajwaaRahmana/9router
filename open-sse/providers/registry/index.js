@@ -141,6 +141,11 @@ import pMuseAi from "./muse-ai.js";
 import pFreebuff from "./freebuff.js";
 import pMetaCode from "./meta-code.js";
 import p153 from "./nace.js";
+// Built-in providers ported from upstream v0.5.128: Mistral Vibe ($10/mo
+// vibe_budget, official CLI identity + Ory session cookie quota sync) and
+// Minimax Api (farmed Mavis chat JWT accounts).
+import pMistralVibe from "./mistralvibe.js";
+import pMinimaxApi from "./minimaxapi.js";
 export default [
   p0,
   p1,
@@ -279,4 +284,6 @@ export default [
   pMetaCode,
 
   p153,
+  pMistralVibe,
+  pMinimaxApi,
 ];

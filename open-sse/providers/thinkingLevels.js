@@ -79,6 +79,12 @@ const PATTERN_THINKING = [
   // codebuddy-cn policy above. The openai format default stops at xhigh, hence
   // the explicit pattern.
   { provider: "muse", pattern: "*", levels: ["none", "minimal", "low", "medium", "high", "xhigh", "max"] },
+  // Minimax Api (Mavis): M3.1-Flash accepts low..max (always-on); M3 is binary.
+  { provider: "minimaxapi", pattern: "MiniMax-M3.1*", levels: ["low", "medium", "high", "xhigh", "max"] },
+  { provider: "minimaxapi", pattern: "MiniMax-M3", levels: ["none", "high"] },
+  // Mistral Vibe: zai-glm-5-3-flash-vibe-free accepts low | high | max only
+  // (none/minimal/medium/xhigh are rewired by the executor).
+  { provider: "mistralvibe", pattern: "zai-glm-5-3*", levels: ["low", "high", "max"] },
 ];
 
 // Returns valid thinking levels for a model, or null when the model has no reasoning.

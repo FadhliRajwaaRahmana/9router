@@ -293,7 +293,7 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   const githubResetAtMs = githubMonthlyResetMs(status, errorText, provider);
 
   // Provider-specific precise cooldown (e.g. codex usage_limit_reached resets_at) overrides backoff
-  let shouldFallback, cooldownMs, newBackoffLevel;
+  let shouldFallback, cooldownMs, newBackoffLevel, accountScoped = false;
   if (githubResetAtMs) {
     shouldFallback = true;
     cooldownMs = githubResetAtMs - Date.now();
@@ -312,7 +312,7 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
         : Math.min(resetsAtMs - Date.now(), MAX_RATE_LIMIT_COOLDOWN_MS);
     newBackoffLevel = 0;
   } else {
-    ({ shouldFallback, cooldownMs, newBackoffLevel } = checkFallbackError(status, errorText, backoffLevel, resolveProviderId(provider)));
+    ({ shouldFallback, cooldownMs, newBackoffLevel, accountScoped = false } = checkFallbackError(status, errorText, backoffLevel, resolveProviderId(provider)));
   }
   if (!shouldFallback) return { shouldFallback: false, cooldownMs: 0 };
 
@@ -322,7 +322,10 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   // no clue which pool was exhausted. 300 keeps the reason/model suffix that
   // parseError appends while staying short enough for the dashboard cell.
   const reason = typeof errorText === "string" ? errorText.slice(0, 300) : "Provider error";
-  const lockUpdate = buildModelLockUpdate(githubResetAtMs ? null : model, cooldownMs);
+  // Account-scoped failures (e.g. mistralvibe/minimaxapi dead or exhausted
+  // credentials) lock the WHOLE connection — a 401/402/403 says nothing about
+  // the model, so leaving other models in rotation only repeats the failure.
+  const lockUpdate = buildModelLockUpdate(githubResetAtMs || accountScoped ? null : model, cooldownMs);
 
   await updateProviderConnection(connectionId, {
     ...lockUpdate,

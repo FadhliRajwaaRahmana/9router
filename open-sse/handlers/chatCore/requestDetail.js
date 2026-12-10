@@ -1,6 +1,7 @@
 import { saveRequestUsage, appendRequestLog, saveRequestDetail } from "@/lib/usageDb.js";
 import { COLORS } from "../../utils/stream.js";
 import { canonicalizeUsage } from "../../utils/usageTracking.js";
+import { recordMistralVibeChatUsage } from "../../services/usage/mistralvibe.js";
 
 const OPTIONAL_PARAMS = [
   "temperature", "top_p", "top_k",
@@ -102,6 +103,12 @@ export function formatDoneLine({ usage, latency }) {
 
 export function saveUsageStats({ provider, model, tokens, connectionId, apiKey, endpoint, label = "USAGE", silent = false }) {
   if (!tokens || typeof tokens !== "object") return;
+
+  // Mistral Vibe keeps its own $/token ledger (vibe_budget sync + account
+  // parking at 99.5%); the generic usage tables do not know its pricing.
+  if (provider === "mistralvibe") {
+    recordMistralVibeChatUsage({ connectionId, model, tokens });
+  }
 
   const inTokens = tokens.input_tokens ?? tokens.prompt_tokens ?? 0;
   const outTokens = tokens.output_tokens ?? tokens.completion_tokens ?? 0;

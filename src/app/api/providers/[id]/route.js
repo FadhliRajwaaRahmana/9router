@@ -59,6 +59,21 @@ function shouldMergeProviderSpecificData(existing, incoming, hasLegacyProxy, has
   return existing !== undefined || incoming !== undefined || hasLegacyProxy || hasProxyPoolField;
 }
 
+// The Ory session cookie (mistralvibe quota sync) is a credential: never ship
+// it to the browser. Tell the UI whether one is stored instead.
+function redactProviderSpecificSecrets(connection) {
+  const psd = connection?.providerSpecificData;
+  if (!psd || psd.sessionCookie === undefined) return connection;
+  const { sessionCookie, ...restPsd } = psd;
+  return {
+    ...connection,
+    providerSpecificData: {
+      ...restPsd,
+      hasSessionCookie: typeof sessionCookie === "string" && sessionCookie.trim().length > 0,
+    },
+  };
+}
+
 // GET /api/providers/[id] - Get single connection
 export async function GET(request, { params }) {
   try {
@@ -70,7 +85,7 @@ export async function GET(request, { params }) {
     }
 
     // Hide sensitive fields
-    const result = { ...connection };
+    const result = { ...redactProviderSpecificSecrets(connection) };
     delete result.apiKey;
     delete result.accessToken;
     delete result.refreshToken;
@@ -135,10 +150,27 @@ export async function PUT(request, { params }) {
         proxyPoolResult.hasProxyPoolField
       )
     ) {
+      const isMistralVibe = existing.provider === "mistralvibe";
+      const incomingProviderSpecificData = { ...(providerSpecificData || {}) };
+      // The edit form cannot read the stored session cookie back. An empty
+      // string means "keep the saved cookie"; null explicitly removes it.
+      if (isMistralVibe && incomingProviderSpecificData.sessionCookie === "") {
+        delete incomingProviderSpecificData.sessionCookie;
+      }
+      // Never persist the derived flag — only the real cookie matters.
+      delete incomingProviderSpecificData.hasSessionCookie;
+
       updateData.providerSpecificData = {
         ...(existing.providerSpecificData || {}),
-        ...(providerSpecificData || {}),
+        ...incomingProviderSpecificData,
       };
+      if (
+        isMistralVibe &&
+        Object.prototype.hasOwnProperty.call(providerSpecificData || {}, "sessionCookie") &&
+        providerSpecificData.sessionCookie === null
+      ) {
+        delete updateData.providerSpecificData.sessionCookie;
+      }
 
       if (proxyConfig.hasAnyProxyField) {
         updateData.providerSpecificData.connectionProxyEnabled = proxyConfig.connectionProxyEnabled;
@@ -158,7 +190,7 @@ export async function PUT(request, { params }) {
     const updated = await updateProviderConnection(id, updateData);
 
     // Hide sensitive fields
-    const result = { ...updated };
+    const result = { ...redactProviderSpecificSecrets(updated) };
     delete result.apiKey;
     delete result.accessToken;
     delete result.refreshToken;

@@ -6,6 +6,9 @@ const ICON_ALIASES = {
   "gitlab-duo": "gitlab",
   "vercel-ai-gateway": "vercel",
   "ollama-search": "ollama",
+  // Minimax Api rides the MiniMax brand mark; Mistral Vibe rides Mistral's.
+  minimaxapi: "minimax",
+  mistralvibe: "mistral",
 };
 
 // Runtime only — first 404 remembers id for the whole session

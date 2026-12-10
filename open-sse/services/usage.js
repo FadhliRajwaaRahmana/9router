@@ -24,6 +24,8 @@ import { getMetaCodeUsage } from "./usage/meta-code.js";
 import { getCommandCodeUsage } from "./usage/commandcode.js";
 import { resolveQoderCredentials } from "./qoderModels.js";
 import { getGlmUsage } from "./usage/glm.js";
+import { getMistralVibeUsage } from "./usage/mistralvibe.js";
+import { getMiniMax2ApiUsage } from "./usage/minimaxapi.js";
 import {
   getIflowUsage,
   getOllamaUsage,
@@ -68,6 +70,11 @@ const USAGE_HANDLERS = {
   groq: (c) => getGroqUsage(c.apiKey, c.proxyOptions),
   "xiaomi-mimo": (c) => getXiaomiMimoUsage(c.accessToken, c.providerSpecificData, c.proxyOptions),
   commandcode: (c) => getCommandCodeUsage(c.apiKey, c.proxyOptions),
+  // Mistral Vibe tracks a local USD ledger and live-syncs the $10/mo vibe_budget
+  // through the account's Ory session cookie.
+  mistralvibe: (c) => getMistralVibeUsage(c),
+  // Minimax Api reports the real Mavis credit balance (signed web account API).
+  minimaxapi: (c) => getMiniMax2ApiUsage(c),
 };
 
 // Qoder intl/CN share one usage path: PATs must be exchanged to a job token
@@ -90,6 +97,10 @@ export async function getUsageForProvider(connection, proxyOptions = null, optio
   if (!handler) return { message: `Usage API not implemented for ${provider}` };
   return await handler({
     provider,
+    connectionId: connection.id,
+    name: connection.name,
+    email: connection.email,
+    authType: connection.authType,
     accessToken,
     refreshToken,
     apiKey,

@@ -71,6 +71,13 @@ export const EMPTY_PEEK_DEADLINE_MS = envMs("EMPTY_PEEK_DEADLINE_MS", 45 * 1000)
 // Fetch connect timeout: abort if upstream doesn't return response headers within this duration
 export const FETCH_CONNECT_TIMEOUT_MS = envMs("FETCH_CONNECT_TIMEOUT_MS", 60 * 1000);
 
+// MiniMax Code/Mavis gateways can delay response headers until generation has
+// finished, so they get their own (overridable) budget.
+export const MINIMAX_CODE_RESPONSE_HEADERS_TIMEOUT_MS = envMs(
+  "MINIMAX_CODE_RESPONSE_HEADERS_TIMEOUT_MS",
+  FETCH_CONNECT_TIMEOUT_MS
+);
+
 // Above this budget a connect timeout is treated as "upstream unreachable"
 // rather than "upstream slow", so BaseExecutor fails fast instead of retrying.
 // A retry only pays off when the window is short enough that a healthy

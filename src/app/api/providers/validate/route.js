@@ -594,6 +594,39 @@ export async function POST(request) {
           break;
         }
 
+        case "mistralvibe": {
+          // Validate via GET /v1/models with the official Mistral-Vibe User-Agent
+          // only (never fall back to an unattributed chat completion probe).
+          const res = await fetch("https://api.mistral.ai/v1/models", {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              Accept: "application/json",
+              "User-Agent": PROVIDERS.mistralvibe?.headers?.["User-Agent"] || "mistral-client-python/Mistral-Vibe/3.2.1",
+            },
+            signal: AbortSignal.timeout(8000),
+          });
+          isValid = res.ok;
+          if (!isValid) error = `Mistral Vibe key rejected (HTTP ${res.status})`;
+          break;
+        }
+
+        case "minimaxapi": {
+          const res = await fetch("https://agent.minimax.io/mavis/api/v1/models?region=en&buildEnv=prod", {
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              "User-Agent": "MiniMaxAgent",
+              "X-Mavis-Agent-Id": "main",
+              "x-api-key": "sk-xxx",
+              Accept: "application/json",
+            },
+            signal: AbortSignal.timeout(8000),
+          });
+          isValid = res.ok;
+          if (!isValid) error = `Minimax Api token rejected (HTTP ${res.status})`;
+          break;
+        }
+
         default: {
           // Generic probe for OpenAI-compatible providers (config-driven from PROVIDERS).
           //

@@ -1,6 +1,75 @@
 # Changelog
 # Unreleased
 
+# v0.5.165 (2026-12-10) — 9router-imagefix
+
+## Dua provider built-in dari upstream v0.5.128: Mistral Vibe & Minimax Api
+
+Provider ini sudah menjadi built-in di upstream v0.5.128; fork ini (basis
+v0.5.112) belum punya. Keduanya diport utuh ke `registry/` + `executors/`
++ `services/usage/` + UI, tanpa menarik refactor upstream lain.
+
+### Mistral Vibe (`mistralvibe`, alias `mv`)
+
+Langganan $10/bln `vibe_budget` di `api.mistral.ai`, memakai identitas CLI
+resmi (`mistral-client-python/Mistral-Vibe/3.2.1`) dan metadata
+`client_name: vibe_code`.
+
+| Bagian | Isi |
+|---|---|
+| Katalog | 7 model top-tier (`mistral-vibe-cli-latest`, `zai-glm-5-3-flash-vibe`, `mistral-medium-latest`, `magistral-medium-latest`, `mistral-code-latest`, `codestral-latest`, `mistral-vibe-cli-fast`) |
+| Request | allowlist Pydantic ketat, `tool_call_id` → 9 karakter `[A-Za-z0-9]`, repair urutan `tool` → `tool_calls`, `prefix:true` untuk prefill, `x-affinity` UUID stabil per percakapan |
+| Model khusus | `zai-glm-5-3-flash-vibe` → upstream `-free`, cap `max_tokens` 32000, `reasoning_effort` dinormalkan ke low/high/max |
+| Guard lokal | model `UPGRADE_ONLY_MODELS` (mistral-large-4-0, zai-glm-5-3, dll) dijawab 400 tanpa memanggil upstream |
+| Response | thinking block dipisah ke `reasoning_content`, tool_calls kontinu dirapikan (nama kosong / `type` berulang dibuang) |
+| Kuota | ledger USD lokal + sync live `admin.mistral.ai/api/local-trpc/billing.budget` lewat **session cookie Ory** (`providerSpecificData.sessionCookie`), park akun seluruhnya saat `usage_percentage ≥ 99.5%` |
+
+Session cookie tidak pernah dikirim ke browser: `GET /api/providers` dan
+`GET /api/providers/[id]` menggantinya dengan flag `hasSessionCookie`;
+PATCH memperlakukan `""` = pertahankan, `null` = hapus.
+
+Format bulk-add: `name|apiKey|sessionCookie`, `name|apiKey:sessionCookie`,
+atau `apiKey`. Nama yang mengandung `@` ikut disimpan sebagai
+`providerSpecificData.email` (kunci ledger kuota).
+
+### Minimax Api (`minimaxapi`, alias `mma`/`mavis`)
+
+Gateway Anthropic-native `agent.minimax.io/mavis/api/v1/llm/v1/messages`
+untuk akun chat JWT hasil farming.
+
+- Model: `MiniMax-M3` (thinking bisa dimatikan) dan `MiniMax-M3.1-Flash`
+  (selalu thinking → `adaptive` + effort low).
+- Header Mavis lengkap (`x-api-key: sk-xxx`, `X-Mavis-Agent-Id`,
+  `X-Mavis-Session-Id` UUID stabil per koneksi, timezone offset).
+- Body OpenAI-only (`reasoning_effort`, `stream_options`, penalty, dll) dibuang
+  sebelum dispatch; `max_tokens` default 4096, cap 128000.
+- `refreshCredentials` memperbarui JWT lewat `/v1/api/user/renewal`
+  (single-flight per koneksi) saat 401.
+- Usage: saldo kredit asli dari `op_credit_summary` (signed web-account API).
+
+### Infrastruktur pendukung
+
+- `BaseExecutor.beforeUpstreamFetch()` — hook baru untuk menjawab lokal tanpa
+  round-trip upstream.
+- `accountScoped` pada `ERROR_RULES` + `checkFallbackError()` +
+  `markAccountUnavailable()`: 401/402/403/429 provider ini mengunci seluruh
+  koneksi (`modelLock___all`), bukan per model. 401 mistralvibe 30 mnt,
+  402 60 mnt, 403 30 mnt; minimaxapi 401 15 mnt, 402/403 30 mnt.
+- `MINIMAX_CODE_RESPONSE_HEADERS_TIMEOUT_MS` di runtimeConfig.
+- Hook header `minimaxHeaders` di DefaultExecutor.
+- Capability + thinking levels + `dropMessageFields` untuk kedua provider.
+- API: case validate & models-discovery, route `GET/POST
+  /api/providers/mistralvibe/quota`, redaksi session cookie di respons koneksi.
+- UI: section **Built-in Provider** di grid, ikon brand (mistral/minimax),
+  input session cookie di Add/Edit, format bulk khas Mistral, baris kuota di
+  `ProviderLimits`.
+
+Diverifikasi live 10 Des 2026 dengan 3 akun Mistral Vibe: chat 200
+(`mistral-vibe-cli-latest` + `zai-glm-5-3-flash-vibe-free`), `GET /v1/models`
+200, dan endpoint budget membaca `vibe_budget` masing-masing akun
+(initial 8,5 EUR / 10 USD / 10 USD). Tes unit 18/18 hijau
+(`mistralvibe-minimaxapi-port`) + 53 tes regresi terkait hijau.
+
 # v0.5.164 (2026-11-24) — 9router-imagefix
 
 ## OpenCode Go: stall 249 detik jadi ≤ 91 detik (fail-fast)

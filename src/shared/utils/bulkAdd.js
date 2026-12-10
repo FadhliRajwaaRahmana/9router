@@ -18,17 +18,73 @@
 // "skip-if-exists" flag on POST /api/providers if single-add ever needs it.
 
 /**
- * Parse one pipe-separated bulk line into { baseName, apiKey, providerSpecificData? }.
+ * Parse one pipe-separated bulk line into { baseName, exactName?, apiKey, providerSpecificData? }.
  * @param {string} line
- * @param {{isCloudflareAi?: boolean}} [opts]
- * @returns {{baseName: string, apiKey: string, providerSpecificData?: object}|null}
+ * @param {{isCloudflareAi?: boolean, isMistralVibe?: boolean}} [opts]
+ * @returns {{baseName: string, exactName?: boolean, apiKey: string, providerSpecificData?: object}|null}
  */
 function parseLine(line, opts = {}) {
-  const { isCloudflareAi = false } = opts;
-  if (!isCloudflareAi && /^LLM\|/i.test(line.trim())) {
-    return { baseName: 'LLM', apiKey: line.trim() };
+  const { isCloudflareAi = false, isMistralVibe = false } = opts;
+  const trimmed = line.trim();
+  if (!isCloudflareAi && !isMistralVibe && /^LLM\|/i.test(trimmed)) {
+    return { baseName: 'LLM', apiKey: trimmed };
   }
-  const parts = line.split("|");
+
+  if (isMistralVibe) {
+    // Supported formats for Mistral Vibe:
+    //   1) apiKey:sessionCookie
+    //   2) name|apiKey:sessionCookie
+    //   3) name|apiKey|sessionCookie
+    //   4) name|apiKey
+    //   5) apiKey
+    const pipeParts = trimmed.split("|");
+    if (pipeParts.length >= 3) {
+      const baseName = pipeParts[0].trim();
+      const apiKey = pipeParts[1].trim();
+      const sessionCookie = pipeParts.slice(2).join("|").trim();
+      const psd = {};
+      if (baseName.includes("@")) psd.email = baseName;
+      if (sessionCookie) psd.sessionCookie = sessionCookie;
+      return {
+        baseName: baseName || "Key",
+        exactName: Boolean(baseName),
+        apiKey,
+        ...(Object.keys(psd).length ? { providerSpecificData: psd } : {}),
+      };
+    }
+
+    if (pipeParts.length === 2) {
+      const baseName = pipeParts[0].trim();
+      const rest = pipeParts[1].trim();
+      const colonIdx = rest.indexOf(":");
+      const apiKey = colonIdx !== -1 ? rest.slice(0, colonIdx).trim() : rest;
+      const sessionCookie = colonIdx !== -1 ? rest.slice(colonIdx + 1).trim() : "";
+      const psd = {};
+      if (baseName.includes("@")) psd.email = baseName;
+      if (sessionCookie) psd.sessionCookie = sessionCookie;
+      return {
+        baseName: baseName || "Key",
+        exactName: Boolean(baseName),
+        apiKey,
+        ...(Object.keys(psd).length ? { providerSpecificData: psd } : {}),
+      };
+    }
+
+    const colonIdx = trimmed.indexOf(":");
+    if (colonIdx !== -1) {
+      const apiKey = trimmed.slice(0, colonIdx).trim();
+      const sessionCookie = trimmed.slice(colonIdx + 1).trim();
+      return {
+        baseName: "Key",
+        apiKey,
+        ...(sessionCookie ? { providerSpecificData: { sessionCookie } } : {}),
+      };
+    }
+
+    return { baseName: "Key", apiKey: trimmed };
+  }
+
+  const parts = trimmed.split("|");
 
   if (isCloudflareAi && parts.length >= 3) {
     // name|apiKey|accountId  (apiKey may itself contain pipes)
@@ -54,16 +110,35 @@ function parseLine(line, opts = {}) {
   return { baseName: "Key", apiKey };
 }
 
+// Exact names (user typed one) are kept verbatim; generated ones always get
+// a numeric suffix so the backend's upsert-by-name never overwrites.
+function allocateUniqueName(used, baseName, preferExact = false) {
+  const base = (baseName || "Key").trim() || "Key";
+  if (preferExact && !used.has(base.toLowerCase())) {
+    used.add(base.toLowerCase());
+    return base;
+  }
+  let idx = preferExact ? 2 : 1;
+  let name;
+  for (;;) {
+    name = `${base} ${idx}`;
+    if (!used.has(name.toLowerCase())) break;
+    idx += 1;
+  }
+  used.add(name.toLowerCase());
+  return name;
+}
+
 /**
  * Plan a bulk add: parse lines, assign collision-free "<base> <n>" names.
  *
  * @param {string[]} lines raw paste lines
  * @param {string[]|null|undefined} existingNames connection names already saved
- * @param {{isCloudflareAi?: boolean}} [opts]
+ * @param {{isCloudflareAi?: boolean, isMistralVibe?: boolean}} [opts]
  * @returns {{name: string, apiKey: string, skipped: boolean, providerSpecificData?: object}[]}
  */
 export function planBulkAdd(lines, existingNames, opts = {}) {
-  const { isCloudflareAi = false } = opts;
+  const { isCloudflareAi = false, isMistralVibe = false } = opts;
 
   const safeExisting = Array.isArray(existingNames) ? existingNames : [];
   const used = new Set(safeExisting.map((n) => (typeof n === "string" ? n.toLowerCase() : "")));
@@ -73,21 +148,10 @@ export function planBulkAdd(lines, existingNames, opts = {}) {
     const line = typeof raw === "string" ? raw.trim() : "";
     if (!line) continue;
 
-    const parsed = parseLine(line, { isCloudflareAi });
+    const parsed = parseLine(line, { isCloudflareAi, isMistralVibe });
     if (!parsed || !parsed.apiKey) continue;
 
-    const base = parsed.baseName;
-
-    // Gap-fill from 1: smallest free "<base> <n>" not in `used`.
-    // O(batch * existing) — fine for bulk add (tens to low hundreds of keys).
-    let idx = 1;
-    let name;
-    for (;;) {
-      name = `${base} ${idx}`;
-      if (!used.has(name.toLowerCase())) break;
-      idx += 1;
-    }
-    used.add(name.toLowerCase());
+    const name = allocateUniqueName(used, parsed.baseName, parsed.exactName === true);
 
     const entry = { name, apiKey: parsed.apiKey, skipped: false };
     if (parsed.providerSpecificData) entry.providerSpecificData = parsed.providerSpecificData;

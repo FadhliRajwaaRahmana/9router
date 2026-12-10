@@ -752,6 +752,51 @@ export function parseQuotaData(provider, data) {
         }
         break;
 
+      case "minimaxapi":
+        // Service already returns dashboard-shaped rows: a credits balance plus
+        // rate windows as 0-100 percent rows. Pass through, preserving extras.
+        if (data.quotas) {
+          Object.entries(data.quotas).forEach(([name, quota]) => {
+            normalizedQuotas.push({
+              name,
+              used: quota.used || 0,
+              total: quota.total || 0,
+              remaining: quota.remaining,
+              remainingPercentage: quota.remainingPercentage,
+              resetAt: quota.resetAt || null,
+              message: quota.message,
+              isCreditBalance: quota.isCreditBalance,
+              currency: quota.currency,
+              unit: quota.unit,
+              valueText: quota.valueText || null,
+              hidePercentage: quota.hidePercentage === true,
+              emptyMessage: quota.emptyMessage || null,
+            });
+          });
+        }
+        break;
+
+      case "mistralvibe":
+        // USD $10/mo vibe_budget row: remainingPercentage + currency unit,
+        // optional unlimited flag and emptyMessage ("Synced" / check-in label).
+        if (data.quotas) {
+          Object.entries(data.quotas).forEach(([name, quota]) => {
+            normalizedQuotas.push({
+              name: quota.name || name,
+              used: quota.used || 0,
+              total: quota.total || 0,
+              remainingPercentage: quota.remainingPercentage,
+              resetAt: quota.resetAt || null,
+              unlimited: quota.unlimited === true,
+              unit: quota.unit,
+              emptyMessage: quota.emptyMessage || null,
+              hideReset: quota.hideReset === true,
+              windowStart: quota.windowStart,
+            });
+          });
+        }
+        break;
+
       default:
         // Generic fallback for unknown providers
         if (data.quotas) {

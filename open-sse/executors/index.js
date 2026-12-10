@@ -28,6 +28,8 @@ import WindsurfExecutor from "./windsurf.js";
 import { DefaultExecutor } from "./default.js";
 import { DevinCliExecutor } from "./devin-cli.js";
 import { FreebuffExecutor } from "./freebuff.js";
+import { MistralVibeExecutor } from "./mistralvibe.js";
+import { MinimaxApiExecutor } from "./minimaxapi.js";
 
 const executors = {
   antigravity: new AntigravityExecutor(),
@@ -69,6 +71,12 @@ const executors = {
   // dengan 400 "No runId found in request body".
   freebuff: new FreebuffExecutor(),
   fb: new FreebuffExecutor(), // Alias, sesuai uiAlias registry
+  mistralvibe: new MistralVibeExecutor(),
+  mv: new MistralVibeExecutor(), // Alias for mistralvibe
+  "mistral-vibe": new MistralVibeExecutor(), // Alias for mistralvibe
+  minimaxapi: new MinimaxApiExecutor(),
+  mma: new MinimaxApiExecutor(), // Alias for minimaxapi
+  mavis: new MinimaxApiExecutor(), // Alias for minimaxapi
 };
 
 const defaultCache = new Map();
@@ -114,3 +122,5 @@ export { default as ZedExecutor } from "./zed.js";
 export { default as WindsurfExecutor } from "./windsurf.js";
 export { DevinCliExecutor } from "./devin-cli.js";
 export { FreebuffExecutor } from "./freebuff.js";
+export { MistralVibeExecutor } from "./mistralvibe.js";
+export { MinimaxApiExecutor } from "./minimaxapi.js";

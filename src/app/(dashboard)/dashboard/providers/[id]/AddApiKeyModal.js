@@ -20,6 +20,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
 
   const isAzure = provider === "azure";
   const isCloudflareAi = provider === "cloudflare-ai";
+  const isMistralVibe = provider === "mistralvibe";
   const providerRegions = AI_PROVIDERS?.[provider]?.regions || null;
   const defaultRegion = AI_PROVIDERS?.[provider]?.defaultRegion || providerRegions?.[0]?.id || "";
 
@@ -38,6 +39,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     organization: "",
   });
   const [cloudflareData, setCloudflareData] = useState({ accountId: "" });
+  const [mistralVibeSessionCookie, setMistralVibeSessionCookie] = useState("");
   const [region, setRegion] = useState(defaultRegion);
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
@@ -46,7 +48,9 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     ? `name1|sk-key1|acc123456\nname2|sk-key2|def789012\nsk-key-only-auto-named`
     : provider === "qoder" || provider === "qoder-cn"
       ? `name1|pt-xxxxx\nname2|pt-yyyyy\npt-only-auto-named`
-      : BULK_PLACEHOLDER;
+      : isMistralVibe
+        ? `name1|mstrl_xxxxx|ory_session_xxx=...; csrftoken=...\nname2|mstrl_yyyyy\nmstrl_zzzzz`
+        : BULK_PLACEHOLDER;
 
   const [mode, setMode] = useState("single"); // "single" | "bulk"
   const [bulkText, setBulkText] = useState("");
@@ -66,6 +70,12 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     }
     if (isCloudflareAi) {
       return { accountId: cloudflareData.accountId };
+    }
+    if (isMistralVibe) {
+      // Optional Ory session cookie — unlocks live $10/mo vibe_budget sync.
+      return mistralVibeSessionCookie.trim()
+        ? { sessionCookie: mistralVibeSessionCookie.trim() }
+        : undefined;
     }
     if (providerRegions && region) {
       return { region };
@@ -139,7 +149,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
     // Plan collision-free names against existing connections so a generated
     // "Key N" never matches a saved name (which the backend would upsert /
     // overwrite instead of inserting). See bulkAdd.js for the full rationale.
-    const plan = planBulkAdd(lines, existingNames, { isCloudflareAi });
+    const plan = planBulkAdd(lines, existingNames, { isCloudflareAi, isMistralVibe });
     if (!plan.length) return;
     setSaving(true);
     setBulkResult(null);
@@ -201,9 +211,11 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
             <p className="text-xs text-text-muted">
               {isCloudflareAi
                 ? <>One key per line. Format: <code>name|apiKey|accountId</code> or just <code>apiKey</code> (auto-named by index).</>
-                : provider === "qoder" || provider === "qoder-cn"
-                  ? <>One PAT per line. Format: <code>name|pt-...</code> or just <code>pt-...</code> (auto-named by index).</>
-                  : <>One key per line. Format: <code>name|apiKey</code> or just <code>apiKey</code> (auto-named by index).</>
+                : isMistralVibe
+                  ? <>One account per line. Format: <code>name|apiKey|sessionCookie</code>, <code>name|apiKey</code>, or just <code>apiKey</code>. The session cookie is optional (enables live quota sync).</>
+                  : provider === "qoder" || provider === "qoder-cn"
+                    ? <>One PAT per line. Format: <code>name|pt-...</code> or just <code>pt-...</code> (auto-named by index).</>
+                    : <>One key per line. Format: <code>name|apiKey</code> or just <code>apiKey</code> (auto-named by index).</>
               }
             </p>
             <textarea
@@ -264,6 +276,21 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
                 {validating ? "Checking..." : "Check"}
               </Button>
             </div>
+          </div>
+        )}
+        {isMistralVibe && (
+          <div className="flex flex-col gap-1.5">
+            <Input
+              label="Session Cookie (optional)"
+              type="password"
+              value={mistralVibeSessionCookie}
+              onChange={(e) => setMistralVibeSessionCookie(e.target.value)}
+              placeholder='ory_session_...="..."; csrftoken=...; csrf_token_...=...'
+            />
+            <p className="text-xs text-text-muted">
+              Copy the full Cookie header from <code>admin.mistral.ai</code> after signing in. Used only to read
+              your live $10/mo vibe_budget; the API key alone still chats normally.
+            </p>
           </div>
         )}
         {isXaiApiKey && (
