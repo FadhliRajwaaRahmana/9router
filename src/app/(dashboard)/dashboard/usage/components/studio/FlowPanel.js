@@ -64,6 +64,9 @@ export default function FlowPanel({ stats, chart, metric, period }) {
   }, [chart]);
 
   const isTokens = metric === "tokens";
+  const isBoth = metric === "both";
+  // "Both" tetap menggambar SATU sumbu (biaya); token muncul di judul dan
+  // tooltip. Dua sumbu-Y pada satu plot akan mengarang korelasi.
   const key = isTokens ? "tokens" : "cost";
 
   const peak = useMemo(() => {
@@ -72,6 +75,7 @@ export default function FlowPanel({ stats, chart, metric, period }) {
   }, [data, key]);
 
   const total = data.reduce((n, r) => n + (r[key] || 0), 0);
+  const totalTokens = data.reduce((n, r) => n + (r.tokens || 0), 0);
   const totalRequests = data.reduce((n, r) => n + (r.requests || 0), 0);
 
   return (
@@ -85,7 +89,12 @@ export default function FlowPanel({ stats, chart, metric, period }) {
             </span>
           </div>
           <p className="mt-0.5 text-[11px] text-text-muted">
-            {isTokens ? fmtTokens(total) : fmtCost(total)} over {totalRequests.toLocaleString("en-US")} requests
+            {isTokens
+              ? fmtTokens(total)
+              : isBoth
+                ? `${fmtCost(total)} · ${fmtTokens(totalTokens)} tokens`
+                : fmtCost(total)}{" "}
+            over {totalRequests.toLocaleString("en-US")} requests
           </p>
         </div>
         <div className="flex items-center gap-3 text-right">

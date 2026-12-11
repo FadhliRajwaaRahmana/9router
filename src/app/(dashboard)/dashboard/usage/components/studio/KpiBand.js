@@ -95,12 +95,14 @@ export default function KpiBand({ stats, chart, metric }) {
   const tokenSpark = points.map((p) => p?.tokens || 0);
   const reqSpark = points.map((p) => p?.requests || 0);
 
+  // "both" memakai biaya sebagai nilai utama (satu angka tidak bisa dua
+  // satuan); token tetap terbaca di baris pendukung tile yang sama.
   const primaryIsCost = metric !== "tokens";
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       <Tile
-        label={primaryIsCost ? "Spend" : "Tokens"}
+        label={primaryIsCost ? (metric === "both" ? "Spend · tokens" : "Spend") : "Tokens"}
         unit={primaryIsCost ? "USD" : "total"}
         value={primaryIsCost ? cost : totalTokens}
         format={primaryIsCost ? fmtCost : (n) => fmtTokens(Math.round(n))}

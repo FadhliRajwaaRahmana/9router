@@ -5,6 +5,7 @@ import { PERIOD_LABELS } from "../stack/format";
 const METRICS = [
   { value: "cost", label: "Cost" },
   { value: "tokens", label: "Tokens" },
+  { value: "both", label: "Cost + Tokens" },
 ];
 
 function clock(now) {
@@ -69,7 +70,7 @@ export default function Toolbar({
         )}
       </div>
 
-      <div className="flex w-full items-center gap-2 sm:w-auto">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
         <div
           role="group"
           aria-label="Value basis"
@@ -92,7 +93,7 @@ export default function Toolbar({
           ))}
         </div>
 
-        <label className="relative flex min-w-0 flex-1 items-center sm:w-52 sm:flex-none">
+        <label className="relative flex w-full min-w-0 items-center sm:w-52 sm:flex-none">
           <span
             className="material-symbols-outlined pointer-events-none absolute left-2 text-[16px] text-text-muted"
             aria-hidden="true"

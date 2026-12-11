@@ -1,6 +1,37 @@
 # Changelog
 # Unreleased
 
+# v0.5.167 (2026-12-11) — 9router-imagefix
+
+## Usage Studio: mode Cost + Tokens & rincian Provider → Model → Akun
+
+Dua permintaan dari pemakaian nyata:
+
+1. **Mode `Cost + Tokens` dikembalikan.** Toolbar kini tiga pilihan: Cost,
+   Tokens, Cost + Tokens. Pada mode gabungan, biaya menjadi angka/sumbu utama
+   (satu plot tidak boleh punya dua sumbu-Y), sementara token tampil di label
+   tile ("Spend · tokens"), judul Flow ("$0.43 · 72.8M tokens over …"), dan
+   tooltip tiap titik. Kolom Req/Tokens/Cost di rincian tetap tampil semua.
+
+2. **Breakdown menjadi pohon Provider → Model → Akun.** Klik provider membuka
+   model-model miliknya; klik model membuka akun-akunnya. Setiap baris membawa
+   request, token (in+out), biaya, biaya rata-rata/request, persentase cache,
+   dan share bar yang dihitung terhadap INDUKNYA (model = % dari provider,
+   akun = % dari model) — bukan terhadap total halaman.
+
+   Filter bar baru: **Provider** dan **Model** saling bergantung (opsi model
+   mengikuti provider), plus pencarian teks dari toolbar. Header rincian
+   menampilkan total yang sudah terfilter "(filtered)" dan tombol Clear.
+   Semua turunan dihitung dari payload stats yang sama dengan SSE, jadi
+   setiap push memperbarui induk dan anak sekaligus — tidak ada dua snapshot.
+
+Tab Models/Accounts/Endpoints/API keys tetap ada untuk tampilan datar.
+RequestDrill tetap muncul saat baris daun diklik.
+
+Diverifikasi ulang di instance terisolasi (port 20129, salinan DB): ekspansi
+provider → model → akun, filter provider+model+Clear, mode Cost + Tokens,
+desktop 1440×900 dan mobile 390×844 tanpa overflow; build lolos, eslint bersih.
+
 # v0.5.166 (2026-12-11) — 9router-imagefix
 
 ## Usage: tampilan "Studio" baru — konsol pemakaian, desktop + mobile
