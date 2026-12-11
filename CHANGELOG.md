@@ -1,6 +1,45 @@
 # Changelog
 # Unreleased
 
+# v0.5.166 (2026-12-11) — 9router-imagefix
+
+## Usage: tampilan "Studio" baru — konsol pemakaian, desktop + mobile
+
+Tab **Overview** di halaman Usage diganti tampilan baru yang menyatukan semua
+dimensi dalam satu layar. Data, endpoint, dan aturan kesegarannya sama dengan
+tumpukan lama (REST saat periode berganti + SSE `/api/usage/stream`), jadi
+angka kedua tampilan tidak pernah berbeda.
+
+| Panel | Isi |
+|---|---|
+| Toolbar | status LIVE/IDLE dengan detak jam, basis **Cost/Tokens**, filter teks |
+| KPI band | Spend/Tokens, Requests (+rate 10 mnt), Prompt, Completion, Cache hit — masing-masing dengan sparkline dari seri periode yang sama |
+| Flow | area chart interaktif (tooltip + crosshair + penanda puncak), satu sumbu: basis yang dipilih |
+| Live | request berjalan (token masuk/keluar + durasi berdetak), 6 request terakhir dengan status, bar 10 menit terakhir |
+| Breakdown | tab Providers/Models/Accounts/Endpoints/API keys, sort per kolom, pencarian, share bar, baris bisa dibuka → RequestDrill |
+| Signals | cache hit, biaya rata-rata/request, top model/provider/account, jumlah request berjalan, peringatan provider error |
+| Activity | heat grid per bucket waktu (klik sel untuk angka tepat) + jam tersibuk |
+
+Detail teknis:
+- `components/studio/*` (9 berkas) + `page.js` Overview diarahkan ke
+  `UsageStudioConnected`; tab Logs/Details tidak berubah.
+- Skala sumbu-Y diperbaiki: `allowDecimals={false}` pada domain kecil membuat
+  Recharts memilih tick 0..4 dolar untuk data $0,13; kini tick mengikuti nilai
+  nyata ($0,04/$0,09/$0,14).
+- Panel Signals sempat mencetak `[object Object]` untuk `pending` (objek
+  `{byModel,byAccount}`); diganti jumlah request berjalan.
+- Palet: satu seri memakai warna primary; warna identitas provider tetap dari
+  `providerColor` yang sudah ada. Status (live/error) memakai token status +
+  label, bukan warna saja. Divalidasi dengan `validate_palette.js` (light PASS;
+  dark PASS untuk kontras, CVD hanya relevan bila dipakai kategorikal).
+- Mobile 390 px: tanpa overflow horizontal, KPI 2 kolom, tabel rincian menjadi
+  baris kartu dengan share bar penuh, toolbar sticky.
+
+Diverifikasi dengan Playwright pada instance terisolasi (port 20129, salinan DB):
+desktop 1440×900 dan mobile 390×844, light + dark; interaksi metric, tab
+dimensi, sort, expand baris, klik sel heatmap, dan perpindahan periode
+(today → 7D) berjalan tanpa error konsol baru.
+
 # v0.5.165 (2026-12-10) — 9router-imagefix
 
 ## Dua provider built-in dari upstream v0.5.128: Mistral Vibe & Minimax Api

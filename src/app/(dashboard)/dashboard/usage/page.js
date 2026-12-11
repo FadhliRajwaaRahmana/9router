@@ -4,7 +4,7 @@ import { Suspense, useState, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { RequestLogger, CardSkeleton, SegmentedControl } from "@/shared/components";
 import RequestDetailsTab from "./components/RequestDetailsTab";
-import UsageStackConnected from "./components/stack";
+import UsageStudioConnected from "./components/studio";
 
 const PERIODS = [
   { value: "today", label: "Today" },
@@ -190,7 +190,7 @@ function UsageContent() {
 
       {activeTab === "overview" && (
         <Suspense fallback={<CardSkeleton />}>
-          <UsageStackConnected period={period} />
+          <UsageStudioConnected period={period} />
         </Suspense>
       )}
       {activeTab === "logs" && <RequestLogger />}
